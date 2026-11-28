@@ -1,8 +1,17 @@
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from bayesian_portfolio.portfolio import calculate_buy_and_hold
+from bayesian_portfolio.metrics import (
+    calculate_daily_returns,
+    calculate_total_return,
+    calculate_drawdown,
+    calculate_max_drawdown,
+)
+
 
 def main():
+    # Date fictive pentru două active.
     prices = pd.DataFrame(
         {
             "Asset A": [100, 102, 98, 104, 103],
@@ -10,24 +19,32 @@ def main():
         },
         index=pd.date_range("2026-01-05", periods=5, freq="B"),
     )
+    prices.index.name = "Date"
 
     initial_capital = 10_000
+
     initial_weights = pd.Series(
-        {"Asset A": 0.2, "Asset B": 0.8}
+        {
+            "Asset A": 0.5,
+            "Asset B": 0.5,
+        }
     )
 
     # Cumpărăm în prima zi și păstrăm deținerile.
-    units = initial_capital * initial_weights / prices.iloc[0]
+    # Exemplul nu include rebalansare sau costuri.
+    portfolio_value = calculate_buy_and_hold(
+        prices=prices,
+        initial_weights=initial_weights,
+        initial_capital=initial_capital,
+    )
 
-    portfolio_value = prices.mul(units).sum(axis=1)
-    daily_returns = portfolio_value.pct_change(fill_method=None)
+    # Metricile sunt calculate ca fracții.
+    daily_returns = calculate_daily_returns(portfolio_value)
+    total_return = calculate_total_return(portfolio_value)
+    drawdown = calculate_drawdown(portfolio_value)
+    max_drawdown = calculate_max_drawdown(portfolio_value)
 
-    running_peak = portfolio_value.cummax()
-    drawdown = portfolio_value / running_peak - 1
-
-    total_return = portfolio_value.iloc[-1] / initial_capital - 1
-    max_drawdown = drawdown.min()
-
+    # Conversia în procente se face doar pentru afișare.
     results = pd.DataFrame(
         {
             "Portfolio value": portfolio_value,
@@ -36,16 +53,14 @@ def main():
         }
     )
 
-    print(results.round(2))
-    print(f"\nFinal capital: {portfolio_value.iloc[-1]:.2f}")
+    print("Daily portfolio results:")
+    print(results.round(2).to_string())
+
+    print("\nPortfolio summary:")
+    print(f"Initial capital: {initial_capital:.2f}")
+    print(f"Final capital: {portfolio_value.iloc[-1]:.2f}")
     print(f"Total return: {total_return:.2%}")
     print(f"Maximum drawdown: {max_drawdown:.2%}")
-
-    total_return = portfolio_value.iloc[-1] / initial_capital - 1
-
-    print(portfolio_value)
-    print(f"\nFinal capital: {portfolio_value.iloc[-1]:.2f}")
-    print(f"Total return: {total_return:.2%}")
 
     fig, axes = plt.subplots(
         nrows=2,
@@ -60,6 +75,7 @@ def main():
         ylabel="Portfolio value",
         marker="o",
     )
+    axes[0].grid(True, alpha=0.3)
 
     (drawdown * 100).plot(
         ax=axes[1],
@@ -68,6 +84,7 @@ def main():
         xlabel="Date",
         marker="o",
     )
+    axes[1].grid(True, alpha=0.3)
 
     plt.tight_layout()
     plt.show()

@@ -19,6 +19,23 @@ def test_buy_and_hold_rejects_mismatched_labels(weights):
         calculate_buy_and_hold(prices, pd.Series(weights), 1000)
 
 
+@pytest.mark.parametrize(
+    ("price_columns", "weight_labels"),
+    [
+        (["A", "B", "B"], ["A", "A", "B"]),
+        (["A", "B", "B"], ["A", "B", "C"]),
+        (["A", "B", "C"], ["A", "A", "B"]),
+    ],
+    ids=["both", "prices-only", "weights-only"],
+)
+def test_buy_and_hold_rejects_duplicate_labels(price_columns, weight_labels):
+    prices = pd.DataFrame([[100, 50, 60]], columns=price_columns)
+    weights = pd.Series([0.5, 0.25, 0.25], index=weight_labels)
+
+    with pytest.raises(ValueError, match="Weight labels must match the price columns"):
+        calculate_buy_and_hold(prices, weights, 1000)
+
+
 @pytest.mark.parametrize("weight", [0.3 - 2e-9, 0.3 + 2e-9, float("nan")])
 def test_buy_and_hold_rejects_invalid_weight_sum(weight):
     prices = pd.DataFrame({"A": [100], "B": [50]})

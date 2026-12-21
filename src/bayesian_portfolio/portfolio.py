@@ -13,6 +13,8 @@ def calculate_buy_and_hold(
     price_columns = prices.columns
     if (
         len(weight_labels) != len(price_columns)
+        or weight_labels.has_duplicates
+        or price_columns.has_duplicates
         or not weight_labels.difference(price_columns).empty
         or not price_columns.difference(weight_labels).empty
     ):
